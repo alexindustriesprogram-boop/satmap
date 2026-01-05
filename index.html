@@ -1,78 +1,203 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>YURAK URUSHI | COMMAND CENTER</title>
-    
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#4CAF50">
+
+
     <!-- LEAFLET MAP CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
-    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
     <style>
         :root {
             --bg: #010203;
-            --primary: #00ffcc; /* Cyan */
-            --alert: #ff3333; /* Red */
-            --cell: #ffaa00; /* Orange */
-            --good: #00ff00; /* Green Coverage */
-            --bad: #ff0000; /* Red Coverage */
+            --primary: #00ffcc;
+            /* Cyan */
+            --alert: #ff3333;
+            /* Red */
+            --cell: #ffaa00;
+            /* Orange */
+            --good: #00ff00;
+            /* Green Coverage */
+            --bad: #ff0000;
+            /* Red Coverage */
             --panel: rgba(5, 12, 10, 0.95);
             --term-bg: #050505;
             --font: 'Courier New', monospace;
         }
 
-        body { margin: 0; overflow: hidden; background: var(--bg); color: var(--primary); font-family: var(--font); user-select: none; }
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--primary);
+            font-family: var(--font);
+            user-select: none;
+        }
 
         /* VIGNETTE */
         body::after {
-            content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 999;
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 999;
             background: radial-gradient(circle, transparent 60%, #000 100%),
-                        linear-gradient(rgba(0,0,0,0) 50%, rgba(0,0,0,0.1) 50%);
+                linear-gradient(rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.1) 50%);
             background-size: 100% 100%, 100% 4px;
         }
 
         /* VIEWS */
-        #view-3d, #view-2d, #view-term { position: absolute; inset: 0; transition: opacity 0.3s; }
-        #view-3d { z-index: 1; opacity: 1; }
-        #view-2d { z-index: 0; opacity: 0; pointer-events: none; }
-        #map-canvas { width: 100%; height: 100%; background: #050505; }
-        
+        #view-3d,
+        #view-2d,
+        #view-term {
+            position: absolute;
+            inset: 0;
+            transition: opacity 0.3s;
+        }
+
+        #view-3d {
+            z-index: 1;
+            opacity: 1;
+        }
+
+        #view-2d {
+            z-index: 0;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #map-canvas {
+            width: 100%;
+            height: 100%;
+            background: #050505;
+        }
+
         /* TERMINAL */
-        #view-term { z-index: 0; opacity: 0; pointer-events: none; background: var(--term-bg); padding: 40px; overflow: hidden; }
-        .term-content { 
-            width: 100%; height: 100%; display: flex; flex-direction: column; 
-            font-size: 14px; color: #0f0; text-shadow: 0 0 5px #0f0;
+        #view-term {
+            z-index: 0;
+            opacity: 0;
+            pointer-events: none;
+            background: var(--term-bg);
+            padding: 40px;
+            overflow: hidden;
         }
-        #term-output { flex-grow: 1; overflow-y: auto; white-space: pre-wrap; margin-bottom: 20px; font-family: 'Courier New', monospace; }
-        .input-line { display: flex; align-items: center; border-top: 1px solid #333; padding-top: 10px; }
-        .prompt { color: var(--primary); margin-right: 10px; font-weight: bold; }
-        #term-input { 
-            background: transparent; border: none; color: #fff; font-family: inherit; 
-            font-size: 16px; flex-grow: 1; outline: none; caret-color: var(--primary);
+
+        .term-content {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            font-size: 14px;
+            color: #0f0;
+            text-shadow: 0 0 5px #0f0;
         }
-        
+
+        #term-output {
+            flex-grow: 1;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            margin-bottom: 20px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .input-line {
+            display: flex;
+            align-items: center;
+            border-top: 1px solid #333;
+            padding-top: 10px;
+        }
+
+        .prompt {
+            color: var(--primary);
+            margin-right: 10px;
+            font-weight: bold;
+        }
+
+        #term-input {
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-family: inherit;
+            font-size: 16px;
+            flex-grow: 1;
+            outline: none;
+            caret-color: var(--primary);
+        }
+
         /* TERMINAL EXIT BUTTON */
         #term-exit-btn {
-            position: absolute; top: 20px; right: 20px; z-index: 20;
-            background: transparent; border: 1px solid var(--alert); color: var(--alert);
-            padding: 5px 15px; font-family: inherit; font-size: 12px; cursor: pointer;
-            transition: 0.2s; font-weight: bold; text-transform: uppercase;
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 20;
+            background: transparent;
+            border: 1px solid var(--alert);
+            color: var(--alert);
+            padding: 5px 15px;
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: bold;
+            text-transform: uppercase;
         }
-        #term-exit-btn:hover { background: var(--alert); color: #000; box-shadow: 0 0 10px var(--alert); }
-        
-        /* STATE CLASSES */
-        body.mode-2d #view-3d { opacity: 0; pointer-events: none; }
-        body.mode-2d #view-2d { opacity: 1; z-index: 5; pointer-events: auto; }
-        body.mode-2d #view-term { opacity: 0; pointer-events: none; }
 
-        body.mode-term #view-3d { opacity: 0; pointer-events: none; }
-        body.mode-term #view-2d { opacity: 0; pointer-events: none; }
-        body.mode-term #view-term { opacity: 1; z-index: 10; pointer-events: auto; }
-        body.mode-term #ui-layer { display: none; } 
+        #term-exit-btn:hover {
+            background: var(--alert);
+            color: #000;
+            box-shadow: 0 0 10px var(--alert);
+        }
+
+        /* STATE CLASSES */
+        body.mode-2d #view-3d {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.mode-2d #view-2d {
+            opacity: 1;
+            z-index: 5;
+            pointer-events: auto;
+        }
+
+        body.mode-2d #view-term {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.mode-term #view-3d {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.mode-term #view-2d {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.mode-term #view-term {
+            opacity: 1;
+            z-index: 10;
+            pointer-events: auto;
+        }
+
+        body.mode-term #ui-layer {
+            display: none;
+        }
 
         /* UI HUD */
         #ui-layer {
-            position: absolute; inset: 0; z-index: 1000; pointer-events: none; padding: 15px;
+            position: absolute;
+            inset: 0;
+            z-index: 1000;
+            pointer-events: none;
+            padding: 15px;
             display: grid;
             grid-template-columns: 320px 1fr 320px;
             grid-template-rows: 70px 1fr 200px;
@@ -80,75 +205,210 @@
         }
 
         .panel {
-            background: var(--panel); border: 1px solid rgba(0, 255, 204, 0.3);
-            padding: 10px; pointer-events: auto; backdrop-filter: blur(5px);
+            background: var(--panel);
+            border: 1px solid rgba(0, 255, 204, 0.3);
+            padding: 10px;
+            pointer-events: auto;
+            backdrop-filter: blur(5px);
         }
 
         /* HEADER & SWITCHES */
-        .header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
-        h1 { margin: 0; font-size: 22px; letter-spacing: 4px; text-shadow: 0 0 5px var(--primary); }
+        .header {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
 
-        .switch-group { display: flex; gap: 10px; margin-right: 20px; align-items: center; }
-        .switch-label { font-size: 9px; color: #666; margin-right: 5px; }
+        h1 {
+            margin: 0;
+            font-size: 22px;
+            letter-spacing: 4px;
+            text-shadow: 0 0 5px var(--primary);
+        }
+
+        .switch-group {
+            display: flex;
+            gap: 10px;
+            margin-right: 20px;
+            align-items: center;
+        }
+
+        .switch-label {
+            font-size: 9px;
+            color: #666;
+            margin-right: 5px;
+        }
 
         .btn {
-            background: transparent; border: 1px solid #444; color: #888;
-            padding: 6px 12px; font-family: inherit; font-size: 10px; cursor: pointer;
-            transition: 0.2s; font-weight: bold;
+            background: transparent;
+            border: 1px solid #444;
+            color: #888;
+            padding: 6px 12px;
+            font-family: inherit;
+            font-size: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: bold;
         }
-        .btn:hover { border-color: #fff; color: #fff; }
-        .btn.active { border-color: var(--primary); color: var(--primary); background: rgba(0,255,204,0.1); }
-        
+
+        .btn:hover {
+            border-color: #fff;
+            color: #fff;
+        }
+
+        .btn.active {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: rgba(0, 255, 204, 0.1);
+        }
+
         /* CELL MODE COLORS */
-        body.source-cell .btn.active { border-color: var(--cell); color: var(--cell); background: rgba(255, 170, 0, 0.1); }
-        body.source-cell { --primary: var(--cell); }
+        body.source-cell .btn.active {
+            border-color: var(--cell);
+            color: var(--cell);
+            background: rgba(255, 170, 0, 0.1);
+        }
+
+        body.source-cell {
+            --primary: var(--cell);
+        }
 
         /* LIST */
-        .list-wrap { grid-row: 2; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
-        .card {
-            border: 1px solid #222; padding: 8px; font-size: 11px; cursor: pointer;
-            background: rgba(255,255,255,0.02); display: flex; justify-content: space-between;
+        .list-wrap {
+            grid-row: 2;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
         }
-        .card:hover { border-color: #666; }
-        .card.active { border-color: var(--primary); background: rgba(0,255,204,0.1); border-left: 3px solid var(--primary); }
+
+        .card {
+            border: 1px solid #222;
+            padding: 8px;
+            font-size: 11px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.02);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .card:hover {
+            border-color: #666;
+        }
+
+        .card.active {
+            border-color: var(--primary);
+            background: rgba(0, 255, 204, 0.1);
+            border-left: 3px solid var(--primary);
+        }
 
         /* DATA PANEL */
-        .data-panel { grid-column: 3; grid-row: 3; display: flex; flex-direction: column; }
-        .data-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 5px; color: #888; }
-        .val { color: var(--primary); font-weight: bold; }
+        .data-panel {
+            grid-column: 3;
+            grid-row: 3;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            margin-bottom: 5px;
+            color: #888;
+        }
+
+        .val {
+            color: var(--primary);
+            font-weight: bold;
+        }
 
         /* IMAGES IN TERMINAL */
-        .sat-image { max-width: 60%; border: 2px solid var(--primary); margin: 10px 0; }
-        .term-msg { margin-bottom: 5px; }
-        .term-err { color: var(--alert); }
-        .term-success { color: var(--primary); }
+        .sat-image {
+            max-width: 60%;
+            border: 2px solid var(--primary);
+            margin: 10px 0;
+        }
+
+        .term-msg {
+            margin-bottom: 5px;
+        }
+
+        .term-err {
+            color: var(--alert);
+        }
+
+        .term-success {
+            color: var(--primary);
+        }
 
         #loader {
-            position: fixed; inset: 0; background: #000; z-index: 9999;
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
         }
-        
+
         /* 3D LABELS */
         .sat-icon-div {
-            background: rgba(0,0,0,0.5); border: 1px solid var(--primary); color: var(--primary); 
-            border-radius: 50%; width: 10px; height: 10px; box-shadow: 0 0 5px var(--primary);
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            border-radius: 50%;
+            width: 10px;
+            height: 10px;
+            box-shadow: 0 0 5px var(--primary);
         }
+
         .tower-icon-div {
-            width: 0; height: 0; 
-            border-left: 5px solid transparent; border-right: 5px solid transparent;
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
             border-bottom: 10px solid var(--cell);
         }
-        .cov-good { background: var(--good); border-radius: 50%; width: 6px; height: 6px; opacity: 0.8; }
-        .cov-bad { background: var(--bad); border-radius: 50%; width: 6px; height: 6px; opacity: 0.8; }
+
+        .cov-good {
+            background: var(--good);
+            border-radius: 50%;
+            width: 6px;
+            height: 6px;
+            opacity: 0.8;
+        }
+
+        .cov-bad {
+            background: var(--bad);
+            border-radius: 50%;
+            width: 6px;
+            height: 6px;
+            opacity: 0.8;
+        }
 
         .label-3d {
-            color: var(--primary); font-size: 10px; background: rgba(0,0,0,0.7);
-            padding: 2px 4px; pointer-events: none; border: 1px solid var(--primary);
+            color: var(--primary);
+            font-size: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 2px 4px;
+            pointer-events: none;
+            border: 1px solid var(--primary);
         }
     </style>
 
     <!-- LIBS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js')
+                .then(() => console.log('Service Worker registered'));
+        }
+
+    </script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script type="importmap">
     {
         "imports": {
@@ -159,544 +419,549 @@
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/satellite.js/5.0.0/satellite.min.js"></script>
 </head>
+
 <body>
 
-<div id="loader">
-    <h2 style="color:var(--primary); letter-spacing:5px">YURAK URUSHI V3.6</h2>
-    <div style="color:#666; font-size:10px; margin-top:10px">LOADING ORBITAL & TERRESTRIAL DATA...</div>
-</div>
-
-<!-- 3D VIEW -->
-<div id="view-3d"></div>
-
-<!-- 2D VIEW -->
-<div id="view-2d">
-    <div id="map-canvas"></div>
-</div>
-
-<!-- TERMINAL VIEW -->
-<div id="view-term">
-    <button id="term-exit-btn" onclick="setMode('3D')">[ EXIT TERMINAL ]</button>
-    <div class="term-content">
-        <div id="term-output">
-            YURAK URUSHI [VERSION 3.6.0]
-            (c) 2025 SPECIAL OPS DIVISION. RESTRICTED ACCESS.
-            
-            TYPE 'help' FOR COMMANDS.
-            > Geocoding Engine: ONLINE
-            > OPTICAL UPLINK: ONLINE
-            > TERRESTRIAL DB: LINKED
-        </div>
-        <div class="input-line">
-            <span class="prompt">root@yurak:~#</span>
-            <input type="text" id="term-input" autocomplete="off" spellcheck="false" autofocus>
-        </div>
-    </div>
-</div>
-
-<!-- HUD UI -->
-<div id="ui-layer">
-    <div class="panel header">
-        <div style="display: flex; align-items: center;">
-            <div style="margin-right: 20px;">
-                <div style="font-size:9px; color:#666">SYSTEM</div>
-                <div id="sys-stat" style="color:var(--primary)">ONLINE</div>
-            </div>
-            
-            <!-- DATA SOURCE SWITCH -->
-            <div class="switch-group" style="border-right: 1px solid #333; padding-right: 15px;">
-                <span class="switch-label">SOURCE:</span>
-                <button class="btn active" id="src-orbit" onclick="setSource('ORBIT')">ORBITAL</button>
-                <button class="btn" id="src-cell" onclick="setSource('CELL')">TERRESTRIAL</button>
-            </div>
-
-            <!-- VIEW MODE SWITCH -->
-            <div class="switch-group">
-                <span class="switch-label">VIEW:</span>
-                <button class="btn active" id="btn-3d" onclick="setMode('3D')">3D</button>
-                <button class="btn" id="btn-2d" onclick="setMode('2D')">2D</button>
-                <button class="btn" id="btn-term" onclick="setMode('TERM')">TERM</button>
-            </div>
-        </div>
-        
-        <h1>YURAK URUSHI</h1>
+    <div id="loader">
+        <h2 style="color:var(--primary); letter-spacing:5px">YURAK URUSHI V3.6</h2>
+        <div style="color:#666; font-size:10px; margin-top:10px">LOADING ORBITAL & TERRESTRIAL DATA...</div>
     </div>
 
-    <div class="panel list-wrap" id="obj-list"></div>
+    <!-- 3D VIEW -->
+    <div id="view-3d"></div>
 
-    <div class="panel data-panel">
-        <div style="border-bottom:1px solid #333; margin-bottom:10px; padding-bottom:5px; color:#fff; font-weight:bold" id="target-title">NO TARGET</div>
-        <div class="data-row"><span>LATITUDE:</span> <span class="val" id="d-lat">--</span></div>
-        <div class="data-row"><span>LONGITUDE:</span> <span class="val" id="d-lon">--</span></div>
-        <div class="data-row"><span id="lbl-alt">ALTITUDE:</span> <span class="val" id="d-alt">--</span></div>
-        <div class="data-row"><span id="lbl-vel">VELOCITY:</span> <span class="val" id="d-vel">--</span></div>
-        <div id="geo-info" style="margin-top:10px; font-size:10px; color:#aaa; line-height:1.4; border-left:2px solid var(--alert); padding-left:5px;">IDLE</div>
+    <!-- 2D VIEW -->
+    <div id="view-2d">
+        <div id="map-canvas"></div>
     </div>
-</div>
 
-<script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+    <!-- TERMINAL VIEW -->
+    <div id="view-term">
+        <button id="term-exit-btn" onclick="setMode('3D')">[ EXIT TERMINAL ]</button>
+        <div class="term-content">
+            <div id="term-output">
+                YURAK URUSHI [VERSION 3.6.0]
+                (c) 2025 SPECIAL OPS DIVISION. RESTRICTED ACCESS.
 
-    // === KEYS ===
-    const CONFIG = {
-        n2yo: '6QHEKX-YCDAHD-XLUP49-5MMR',
-        imgId: '11fb15aa-ff4a-458c-b2f3-696d3a14b3b9', 
-        imgSecret: 'VZPi2faohR1XPer0HbywwOpXTwDeWnsP', 
-        cors: 'https://corsproxy.io/?',
-        sats: [
-            { id: 40100, name: 'GSSAP 2 (USA)', color: '#ff00ff' },
-            { id: 39418, name: 'SKYSAT-A', color: '#00ffcc' },
-            { id: 39132, name: 'DOVE 2', color: '#0088ff' },
-            { id: 58644, name: 'RAPID SRH1', color: '#ffaa00' },
-            { id: 51280, name: 'GSSAP 5', color: '#aa00ff' },
-            { id: 42075, name: 'WGS 9', color: '#ff3333' }
-        ],
-        // MOCK DATA FOR TERRESTRIAL NETWORK
-        cells: [
-            { name: "TORONTO NET", lat: 43.6532, lon: -79.3832, towers: 80 },
-            { name: "MONTREAL NET", lat: 45.5017, lon: -73.5673, towers: 60 },
-            { name: "VANCOUVER NET", lat: 49.2827, lon: -123.1207, towers: 50 },
-            { name: "OTTAWA NET", lat: 45.4215, lon: -75.6972, towers: 40 }
-        ]
-    };
+                TYPE 'help' FOR COMMANDS.
+                > Geocoding Engine: ONLINE
+                > OPTICAL UPLINK: ONLINE
+                > TERRESTRIAL DB: LINKED
+            </div>
+            <div class="input-line">
+                <span class="prompt">root@yurak:~#</span>
+                <input type="text" id="term-input" autocomplete="off" spellcheck="false" autofocus>
+            </div>
+        </div>
+    </div>
 
-    // === STATE ===
-    const state = {
-        mode: '3D', // 3D, 2D, TERM
-        source: 'ORBIT', // ORBIT, CELL
-        objects: [],
-        selectedId: null
-    };
+    <!-- HUD UI -->
+    <div id="ui-layer">
+        <div class="panel header">
+            <div style="display: flex; align-items: center;">
+                <div style="margin-right: 20px;">
+                    <div style="font-size:9px; color:#666">SYSTEM</div>
+                    <div id="sys-stat" style="color:var(--primary)">ONLINE</div>
+                </div>
 
-    let scene, camera, renderer, labelRenderer, controls, earthGroup;
-    let map, satLayer, towerLayer, coverageLayer;
-    let satGroup3D, towerGroup3D;
+                <!-- DATA SOURCE SWITCH -->
+                <div class="switch-group" style="border-right: 1px solid #333; padding-right: 15px;">
+                    <span class="switch-label">SOURCE:</span>
+                    <button class="btn active" id="src-orbit" onclick="setSource('ORBIT')">ORBITAL</button>
+                    <button class="btn" id="src-cell" onclick="setSource('CELL')">TERRESTRIAL</button>
+                </div>
 
-    // === INIT ===
-    async function init() {
-        try {
-            init3D();
-            initMap();
-            
-            // Load Data
-            await loadSatellites();
-            generateCellNetwork();
+                <!-- VIEW MODE SWITCH -->
+                <div class="switch-group">
+                    <span class="switch-label">VIEW:</span>
+                    <button class="btn active" id="btn-3d" onclick="setMode('3D')">3D</button>
+                    <button class="btn" id="btn-2d" onclick="setMode('2D')">2D</button>
+                    <button class="btn" id="btn-term" onclick="setMode('TERM')">TERM</button>
+                </div>
+            </div>
 
-            // Set Initial State
-            setSource('ORBIT');
-            
-            document.getElementById('loader').style.display = 'none';
-            window.addEventListener('resize', onResize);
-            
-            // Terminal Listener
-            document.getElementById('term-input').addEventListener('keydown', handleTerminalInput);
-            
-            animate();
-        } catch (e) {
-            console.error(e);
-        }
-    }
+            <h1>YURAK URUSHI</h1>
+        </div>
 
-    function init3D() {
-        scene = new THREE.Scene();
-        camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 1000);
-        camera.position.set(20, 10, 20);
+        <div class="panel list-wrap" id="obj-list"></div>
 
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        document.getElementById('view-3d').appendChild(renderer.domElement);
+        <div class="panel data-panel">
+            <div style="border-bottom:1px solid #333; margin-bottom:10px; padding-bottom:5px; color:#fff; font-weight:bold"
+                id="target-title">NO TARGET</div>
+            <div class="data-row"><span>LATITUDE:</span> <span class="val" id="d-lat">--</span></div>
+            <div class="data-row"><span>LONGITUDE:</span> <span class="val" id="d-lon">--</span></div>
+            <div class="data-row"><span id="lbl-alt">ALTITUDE:</span> <span class="val" id="d-alt">--</span></div>
+            <div class="data-row"><span id="lbl-vel">VELOCITY:</span> <span class="val" id="d-vel">--</span></div>
+            <div id="geo-info"
+                style="margin-top:10px; font-size:10px; color:#aaa; line-height:1.4; border-left:2px solid var(--alert); padding-left:5px;">
+                IDLE</div>
+        </div>
+    </div>
 
-        labelRenderer = new CSS2DRenderer();
-        labelRenderer.setSize(window.innerWidth, window.innerHeight);
-        labelRenderer.domElement.style.position = 'absolute';
-        labelRenderer.domElement.style.top = '0';
-        document.getElementById('view-3d').appendChild(labelRenderer.domElement);
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
-        controls = new OrbitControls(camera, labelRenderer.domElement);
-        controls.enableDamping = true;
-        controls.minDistance = 6.4; // allow close zoom
-        controls.maxDistance = 100;
+        // === KEYS ===
+        const CONFIG = {
+            n2yo: '6QHEKX-YCDAHD-XLUP49-5MMR',
+            imgId: '11fb15aa-ff4a-458c-b2f3-696d3a14b3b9',
+            imgSecret: 'VZPi2faohR1XPer0HbywwOpXTwDeWnsP',
+            cors: 'https://corsproxy.io/?',
+            sats: [
+                { id: 40100, name: 'GSSAP 2 (USA)', color: '#ff00ff' },
+                { id: 39418, name: 'SKYSAT-A', color: '#00ffcc' },
+                { id: 39132, name: 'DOVE 2', color: '#0088ff' },
+                { id: 58644, name: 'RAPID SRH1', color: '#ffaa00' },
+                { id: 51280, name: 'GSSAP 5', color: '#aa00ff' },
+                { id: 42075, name: 'WGS 9', color: '#ff3333' }
+            ],
+            // MOCK DATA FOR TERRESTRIAL NETWORK
+            cells: [
+                { name: "TORONTO NET", lat: 43.6532, lon: -79.3832, towers: 80 },
+                { name: "MONTREAL NET", lat: 45.5017, lon: -73.5673, towers: 60 },
+                { name: "VANCOUVER NET", lat: 49.2827, lon: -123.1207, towers: 50 },
+                { name: "OTTAWA NET", lat: 45.4215, lon: -75.6972, towers: 40 }
+            ]
+        };
 
-        earthGroup = new THREE.Group();
-        scene.add(earthGroup);
+        // === STATE ===
+        const state = {
+            mode: '3D', // 3D, 2D, TERM
+            source: 'ORBIT', // ORBIT, CELL
+            objects: [],
+            selectedId: null
+        };
 
-        const texLoader = new THREE.TextureLoader();
-        const earthMat = new THREE.MeshPhongMaterial({
-            map: texLoader.load('https://unpkg.com/three-globe/example/img/earth-night.jpg'),
-            specular: 0x111111, shininess: 5
-        });
-        const earth = new THREE.Mesh(new THREE.SphereGeometry(6.371, 64, 64), earthMat);
-        earthGroup.add(earth);
+        let scene, camera, renderer, labelRenderer, controls, earthGroup;
+        let map, satLayer, towerLayer, coverageLayer;
+        let satGroup3D, towerGroup3D;
 
-        // Subgroups for toggling
-        satGroup3D = new THREE.Group();
-        towerGroup3D = new THREE.Group();
-        scene.add(satGroup3D); // Sats in ECI (Static scene)
-        earthGroup.add(towerGroup3D); // Towers rotate with earth
-
-        const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-        sun.position.set(50, 20, 30);
-        scene.add(sun);
-        scene.add(new THREE.AmbientLight(0x404040));
-    }
-
-    function initMap() {
-        map = L.map('map-canvas', { zoomControl: false, attributionControl: false, center: [0,0], zoom: 2 });
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
-        
-        satLayer = L.layerGroup().addTo(map);
-        towerLayer = L.layerGroup().addTo(map);
-        coverageLayer = L.layerGroup().addTo(map);
-    }
-
-    // === DATA LOADING ===
-    async function loadSatellites() {
-        for (let s of CONFIG.sats) {
+        // === INIT ===
+        async function init() {
             try {
-                const url = `${CONFIG.cors}https://api.n2yo.com/rest/v1/satellite/tle/${s.id}&apiKey=${CONFIG.n2yo}`;
-                const res = await fetch(url);
-                const data = await res.json();
-                if (!data.tle) continue;
+                init3D();
+                initMap();
 
-                const satrec = satellite.twoline2satrec(data.tle.split('\n')[0], data.tle.split('\n')[1]);
+                // Load Data
+                await loadSatellites();
+                generateCellNetwork();
 
-                // 3D MESH
-                const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({ color: s.color }));
-                satGroup3D.add(mesh);
+                // Set Initial State
+                setSource('ORBIT');
 
-                // TRAJECTORY
-                const points = [];
-                const now = new Date();
-                for(let i=0; i<95; i++) { 
-                    const t = new Date(now.getTime() + i*60000);
-                    const pv = satellite.propagate(satrec, t);
-                    if(pv.position) points.push(new THREE.Vector3(pv.position.x*0.001, pv.position.z*0.001, -pv.position.y*0.001));
-                }
-                const trailGeo = new THREE.BufferGeometry().setFromPoints(points);
-                const trailMat = new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.3 });
-                const trail = new THREE.Line(trailGeo, trailMat);
-                satGroup3D.add(trail);
+                document.getElementById('loader').style.display = 'none';
+                window.addEventListener('resize', onResize);
 
-                // LABEL
-                const div = document.createElement('div');
-                div.className = 'label-3d';
-                div.textContent = s.name;
-                div.style.borderColor = s.color;
-                const label = new CSS2DObject(div);
-                label.position.set(0, 0.3, 0);
-                mesh.add(label);
+                // Terminal Listener
+                document.getElementById('term-input').addEventListener('keydown', handleTerminalInput);
 
-                // 2D MARKER
-                const icon = L.divIcon({
-                    className: 'c-icon',
-                    html: `<div class="sat-icon-div" style="border-color:${s.color}; color:${s.color}">●</div>`,
-                    iconSize: [10, 10]
-                });
-                const marker = L.marker([0,0], {icon: icon}).addTo(satLayer);
-
-                state.objects.push({ 
-                    type: 'SAT', id: s.id, name: s.name, satrec, mesh, marker, color: s.color 
-                });
-            } catch (e) {}
+                animate();
+            } catch (e) {
+                console.error(e);
+            }
         }
-    }
 
-    function generateCellNetwork() {
-        CONFIG.cells.forEach((city, idx) => {
-            const cityId = `CELL-${idx}`;
-            
-            // Logic Object
-            state.objects.push({
-                type: 'CELL', id: cityId, name: city.name, 
-                lat: city.lat, lon: city.lon, color: '#ffaa00'
+        function init3D() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(20, 10, 20);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('view-3d').appendChild(renderer.domElement);
+
+            labelRenderer = new CSS2DRenderer();
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.domElement.style.position = 'absolute';
+            labelRenderer.domElement.style.top = '0';
+            document.getElementById('view-3d').appendChild(labelRenderer.domElement);
+
+            controls = new OrbitControls(camera, labelRenderer.domElement);
+            controls.enableDamping = true;
+            controls.minDistance = 6.4; // allow close zoom
+            controls.maxDistance = 100;
+
+            earthGroup = new THREE.Group();
+            scene.add(earthGroup);
+
+            const texLoader = new THREE.TextureLoader();
+            const earthMat = new THREE.MeshPhongMaterial({
+                map: texLoader.load('https://unpkg.com/three-globe/example/img/earth-night.jpg'),
+                specular: 0x111111, shininess: 5
+            });
+            const earth = new THREE.Mesh(new THREE.SphereGeometry(6.371, 64, 64), earthMat);
+            earthGroup.add(earth);
+
+            // Subgroups for toggling
+            satGroup3D = new THREE.Group();
+            towerGroup3D = new THREE.Group();
+            scene.add(satGroup3D); // Sats in ECI (Static scene)
+            earthGroup.add(towerGroup3D); // Towers rotate with earth
+
+            const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+            sun.position.set(50, 20, 30);
+            scene.add(sun);
+            scene.add(new THREE.AmbientLight(0x404040));
+        }
+
+        function initMap() {
+            map = L.map('map-canvas', { zoomControl: false, attributionControl: false, center: [0, 0], zoom: 2 });
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
+
+            satLayer = L.layerGroup().addTo(map);
+            towerLayer = L.layerGroup().addTo(map);
+            coverageLayer = L.layerGroup().addTo(map);
+        }
+
+        // === DATA LOADING ===
+        async function loadSatellites() {
+            for (let s of CONFIG.sats) {
+                try {
+                    const url = `${CONFIG.cors}https://api.n2yo.com/rest/v1/satellite/tle/${s.id}&apiKey=${CONFIG.n2yo}`;
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    if (!data.tle) continue;
+
+                    const satrec = satellite.twoline2satrec(data.tle.split('\n')[0], data.tle.split('\n')[1]);
+
+                    // 3D MESH
+                    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({ color: s.color }));
+                    satGroup3D.add(mesh);
+
+                    // TRAJECTORY
+                    const points = [];
+                    const now = new Date();
+                    for (let i = 0; i < 95; i++) {
+                        const t = new Date(now.getTime() + i * 60000);
+                        const pv = satellite.propagate(satrec, t);
+                        if (pv.position) points.push(new THREE.Vector3(pv.position.x * 0.001, pv.position.z * 0.001, -pv.position.y * 0.001));
+                    }
+                    const trailGeo = new THREE.BufferGeometry().setFromPoints(points);
+                    const trailMat = new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.3 });
+                    const trail = new THREE.Line(trailGeo, trailMat);
+                    satGroup3D.add(trail);
+
+                    // LABEL
+                    const div = document.createElement('div');
+                    div.className = 'label-3d';
+                    div.textContent = s.name;
+                    div.style.borderColor = s.color;
+                    const label = new CSS2DObject(div);
+                    label.position.set(0, 0.3, 0);
+                    mesh.add(label);
+
+                    // 2D MARKER
+                    const icon = L.divIcon({
+                        className: 'c-icon',
+                        html: `<div class="sat-icon-div" style="border-color:${s.color}; color:${s.color}">●</div>`,
+                        iconSize: [10, 10]
+                    });
+                    const marker = L.marker([0, 0], { icon: icon }).addTo(satLayer);
+
+                    state.objects.push({
+                        type: 'SAT', id: s.id, name: s.name, satrec, mesh, marker, color: s.color
+                    });
+                } catch (e) { }
+            }
+        }
+
+        function generateCellNetwork() {
+            CONFIG.cells.forEach((city, idx) => {
+                const cityId = `CELL-${idx}`;
+
+                // Logic Object
+                state.objects.push({
+                    type: 'CELL', id: cityId, name: city.name,
+                    lat: city.lat, lon: city.lon, color: '#ffaa00'
+                });
+
+                // Generate Towers & Coverage
+                for (let i = 0; i < city.towers; i++) {
+                    const lat = city.lat + (Math.random() - 0.5) * 0.15;
+                    const lon = city.lon + (Math.random() - 0.5) * 0.15;
+                    const signalQuality = Math.random(); // 0 to 1
+
+                    // 3D TOWER
+                    const pos = latLonToVec3(lat, lon, 6.371);
+                    const mesh = new THREE.Mesh(
+                        new THREE.ConeGeometry(0.01, 0.08, 4),
+                        new THREE.MeshBasicMaterial({ color: '#ffaa00' })
+                    );
+                    mesh.position.copy(pos);
+                    mesh.lookAt(0, 0, 0);
+                    mesh.rotateX(-Math.PI / 2);
+                    towerGroup3D.add(mesh);
+
+                    // 2D TOWER MARKER
+                    const icon = L.divIcon({
+                        className: 't-icon',
+                        html: `<div class="tower-icon-div"></div>`,
+                        iconSize: [10, 10]
+                    });
+                    L.marker([lat, lon], { icon: icon }).addTo(towerLayer);
+
+                    // COVERAGE DOTS (Red/Green)
+                    const dotColor = signalQuality > 0.3 ? 'cov-good' : 'cov-bad';
+                    const dotIcon = L.divIcon({
+                        className: 'cov-icon',
+                        html: `<div class="${dotColor}"></div>`,
+                        iconSize: [6, 6]
+                    });
+                    L.marker([lat + 0.002, lon + 0.002], { icon: dotIcon }).addTo(coverageLayer);
+                }
+            });
+        }
+
+        // === SWITCH LOGIC ===
+        window.setSource = (src) => {
+            state.source = src;
+
+            // UI
+            document.getElementById('src-orbit').className = src === 'ORBIT' ? 'btn active' : 'btn';
+            document.getElementById('src-cell').className = src === 'CELL' ? 'btn active' : 'btn';
+            document.body.className = src === 'CELL' ? 'source-cell' : '';
+
+            // Labels
+            document.getElementById('lbl-alt').innerText = src === 'ORBIT' ? "ALTITUDE:" : "TOWERS:";
+            document.getElementById('lbl-vel').innerText = src === 'ORBIT' ? "VELOCITY:" : "DENSITY:";
+
+            // Visibility 3D
+            satGroup3D.visible = (src === 'ORBIT');
+            towerGroup3D.visible = (src === 'CELL');
+
+            // Visibility 2D Leaflet
+            if (src === 'ORBIT') {
+                map.addLayer(satLayer);
+                map.removeLayer(towerLayer);
+                map.removeLayer(coverageLayer);
+            } else {
+                map.removeLayer(satLayer);
+                map.addLayer(towerLayer);
+                map.addLayer(coverageLayer);
+            }
+
+            // Re-render List
+            renderList();
+
+            // Move Camera
+            if (src === 'CELL') {
+                // Zoom to Canada
+                if (state.mode === '2D') map.setView([45, -75], 5);
+            }
+        };
+
+        window.setMode = (m) => {
+            state.mode = m;
+            // Buttons
+            ['3d', '2d', 'term'].forEach(id => {
+                const btn = document.getElementById('btn-' + id);
+                if (btn) btn.className = 'btn' + (id.toUpperCase() === m ? ' active' : '');
             });
 
-            // Generate Towers & Coverage
-            for(let i=0; i<city.towers; i++) {
-                const lat = city.lat + (Math.random()-0.5)*0.15;
-                const lon = city.lon + (Math.random()-0.5)*0.15;
-                const signalQuality = Math.random(); // 0 to 1
+            // Containers
+            document.getElementById('view-3d').style.opacity = m === '3D' ? 1 : 0;
+            document.getElementById('view-3d').style.pointerEvents = m === '3D' ? 'auto' : 'none';
 
-                // 3D TOWER
-                const pos = latLonToVec3(lat, lon, 6.371);
-                const mesh = new THREE.Mesh(
-                    new THREE.ConeGeometry(0.01, 0.08, 4),
-                    new THREE.MeshBasicMaterial({ color: '#ffaa00' })
-                );
-                mesh.position.copy(pos);
-                mesh.lookAt(0,0,0);
-                mesh.rotateX(-Math.PI/2);
-                towerGroup3D.add(mesh);
+            document.getElementById('view-2d').style.opacity = m === '2D' ? 1 : 0;
+            document.getElementById('view-2d').style.pointerEvents = m === '2D' ? 'auto' : 'none';
 
-                // 2D TOWER MARKER
-                const icon = L.divIcon({
-                    className: 't-icon',
-                    html: `<div class="tower-icon-div"></div>`,
-                    iconSize: [10, 10]
-                });
-                L.marker([lat, lon], {icon: icon}).addTo(towerLayer);
+            document.getElementById('view-term').style.opacity = m === 'TERM' ? 1 : 0;
+            document.getElementById('view-term').style.pointerEvents = m === 'TERM' ? 'auto' : 'none';
 
-                // COVERAGE DOTS (Red/Green)
-                const dotColor = signalQuality > 0.3 ? 'cov-good' : 'cov-bad';
-                const dotIcon = L.divIcon({
-                    className: 'cov-icon',
-                    html: `<div class="${dotColor}"></div>`,
-                    iconSize: [6, 6]
-                });
-                L.marker([lat + 0.002, lon + 0.002], {icon: dotIcon}).addTo(coverageLayer);
-            }
-        });
-    }
+            // HUD visibility
+            document.getElementById('ui-layer').style.display = m === 'TERM' ? 'none' : 'grid';
 
-    // === SWITCH LOGIC ===
-    window.setSource = (src) => {
-        state.source = src;
-        
-        // UI
-        document.getElementById('src-orbit').className = src === 'ORBIT' ? 'btn active' : 'btn';
-        document.getElementById('src-cell').className = src === 'CELL' ? 'btn active' : 'btn';
-        document.body.className = src === 'CELL' ? 'source-cell' : '';
+            if (m === '2D') map.invalidateSize();
+            if (m === 'TERM') document.getElementById('term-input').focus();
+        };
 
-        // Labels
-        document.getElementById('lbl-alt').innerText = src === 'ORBIT' ? "ALTITUDE:" : "TOWERS:";
-        document.getElementById('lbl-vel').innerText = src === 'ORBIT' ? "VELOCITY:" : "DENSITY:";
+        function renderList() {
+            const list = document.getElementById('obj-list');
+            list.innerHTML = '';
 
-        // Visibility 3D
-        satGroup3D.visible = (src === 'ORBIT');
-        towerGroup3D.visible = (src === 'CELL');
-        
-        // Visibility 2D Leaflet
-        if(src === 'ORBIT') {
-            map.addLayer(satLayer);
-            map.removeLayer(towerLayer);
-            map.removeLayer(coverageLayer);
-        } else {
-            map.removeLayer(satLayer);
-            map.addLayer(towerLayer);
-            map.addLayer(coverageLayer);
+            const typeFilter = state.source === 'ORBIT' ? 'SAT' : 'CELL';
+            const items = state.objects.filter(o => o.type === typeFilter);
+
+            items.forEach(obj => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                if (obj.id === state.selectedId) card.classList.add('active');
+
+                let sub = typeFilter === 'SAT' ? `ID:${obj.id}` : `LAT:${obj.lat}`;
+                card.innerHTML = `<span>${obj.name}</span><span style="color:${obj.color || '#fff'}">${sub}</span>`;
+
+                card.onclick = () => selectTarget(obj.id);
+                list.appendChild(card);
+            });
         }
 
-        // Re-render List
-        renderList();
-        
-        // Move Camera
-        if(src === 'CELL') {
-            // Zoom to Canada
-            if(state.mode === '2D') map.setView([45, -75], 5);
-        }
-    };
+        function selectTarget(id) {
+            state.selectedId = id;
+            renderList(); // Refresh active class
 
-    window.setMode = (m) => {
-        state.mode = m;
-        // Buttons
-        ['3d','2d','term'].forEach(id => {
-            const btn = document.getElementById('btn-'+id);
-            if(btn) btn.className = 'btn' + (id.toUpperCase() === m ? ' active' : '');
-        });
+            const obj = state.objects.find(o => o.id === id);
+            if (obj) {
+                document.getElementById('target-title').innerText = obj.name;
+                document.getElementById('target-title').style.color = obj.color;
 
-        // Containers
-        document.getElementById('view-3d').style.opacity = m === '3D' ? 1 : 0;
-        document.getElementById('view-3d').style.pointerEvents = m === '3D' ? 'auto' : 'none';
-        
-        document.getElementById('view-2d').style.opacity = m === '2D' ? 1 : 0;
-        document.getElementById('view-2d').style.pointerEvents = m === '2D' ? 'auto' : 'none';
+                if (state.source === 'CELL') {
+                    document.getElementById('d-lat').innerText = obj.lat.toFixed(4);
+                    document.getElementById('d-lon').innerText = obj.lon.toFixed(4);
+                    document.getElementById('d-alt').innerText = "N/A";
+                    document.getElementById('d-vel').innerText = "HIGH";
+                    document.getElementById('geo-info').innerText = "TERRESTRIAL NETWORK ACTIVE";
 
-        document.getElementById('view-term').style.opacity = m === 'TERM' ? 1 : 0;
-        document.getElementById('view-term').style.pointerEvents = m === 'TERM' ? 'auto' : 'none';
-
-        // HUD visibility
-        document.getElementById('ui-layer').style.display = m === 'TERM' ? 'none' : 'grid';
-
-        if(m === '2D') map.invalidateSize();
-        if(m === 'TERM') document.getElementById('term-input').focus();
-    };
-
-    function renderList() {
-        const list = document.getElementById('obj-list');
-        list.innerHTML = '';
-        
-        const typeFilter = state.source === 'ORBIT' ? 'SAT' : 'CELL';
-        const items = state.objects.filter(o => o.type === typeFilter);
-
-        items.forEach(obj => {
-            const card = document.createElement('div');
-            card.className = 'card';
-            if(obj.id === state.selectedId) card.classList.add('active');
-            
-            let sub = typeFilter === 'SAT' ? `ID:${obj.id}` : `LAT:${obj.lat}`;
-            card.innerHTML = `<span>${obj.name}</span><span style="color:${obj.color || '#fff'}">${sub}</span>`;
-            
-            card.onclick = () => selectTarget(obj.id);
-            list.appendChild(card);
-        });
-    }
-
-    function selectTarget(id) {
-        state.selectedId = id;
-        renderList(); // Refresh active class
-
-        const obj = state.objects.find(o => o.id === id);
-        if(obj) {
-            document.getElementById('target-title').innerText = obj.name;
-            document.getElementById('target-title').style.color = obj.color;
-
-            if(state.source === 'CELL') {
-                document.getElementById('d-lat').innerText = obj.lat.toFixed(4);
-                document.getElementById('d-lon').innerText = obj.lon.toFixed(4);
-                document.getElementById('d-alt').innerText = "N/A";
-                document.getElementById('d-vel').innerText = "HIGH";
-                document.getElementById('geo-info').innerText = "TERRESTRIAL NETWORK ACTIVE";
-                
-                if(state.mode === '2D') map.setView([obj.lat, obj.lon], 11);
+                    if (state.mode === '2D') map.setView([obj.lat, obj.lon], 11);
+                }
             }
         }
-    }
 
-    // === TERMINAL LOGIC ===
-    async function handleTerminalInput(e) {
-        if(e.key !== 'Enter') return;
-        const input = e.target;
-        const cmd = input.value.trim();
-        input.value = '';
-        
-        printTerm(`root@yurak:~# ${cmd}`);
-        const args = cmd.split(' ');
-        const op = args[0].toLowerCase();
+        // === TERMINAL LOGIC ===
+        async function handleTerminalInput(e) {
+            if (e.key !== 'Enter') return;
+            const input = e.target;
+            const cmd = input.value.trim();
+            input.value = '';
 
-        if (op === 'help') {
-            printTerm(`COMMANDS:
+            printTerm(`root@yurak:~# ${cmd}`);
+            const args = cmd.split(' ');
+            const op = args[0].toLowerCase();
+
+            if (op === 'help') {
+                printTerm(`COMMANDS:
   scan [city]     - Scan coords via OpenStreetMap & fetch high-res imagery
   capture [id]    - Capture imagery for satellite location
   status          - Report systems
   exit            - Exit terminal`);
+            }
+            else if (op === 'exit') { window.setMode('3D'); }
+            else if (op === 'scan') {
+                if (!args[1]) printTerm("Error: Specify city", "term-err");
+                else await runScanSequence(args.slice(1).join(" "));
+            }
+            else { printTerm("Unknown command.", "term-err"); }
         }
-        else if (op === 'exit') { window.setMode('3D'); }
-        else if (op === 'scan') {
-            if(!args[1]) printTerm("Error: Specify city", "term-err");
-            else await runScanSequence(args.slice(1).join(" "));
+
+        function printTerm(text, cls = 'term-msg') {
+            const out = document.getElementById('term-output');
+            const div = document.createElement('div');
+            div.className = cls; div.innerText = text;
+            out.appendChild(div); out.scrollTop = out.scrollHeight;
         }
-        else { printTerm("Unknown command.", "term-err"); }
-    }
+        function printImage(url) {
+            const out = document.getElementById('term-output');
+            const img = document.createElement('img');
+            img.src = url; img.className = 'sat-image';
+            out.appendChild(img); out.scrollTop = out.scrollHeight;
+        }
 
-    function printTerm(text, cls='term-msg') {
-        const out = document.getElementById('term-output');
-        const div = document.createElement('div');
-        div.className = cls; div.innerText = text;
-        out.appendChild(div); out.scrollTop = out.scrollHeight;
-    }
-    function printImage(url) {
-        const out = document.getElementById('term-output');
-        const img = document.createElement('img');
-        img.src = url; img.className = 'sat-image';
-        out.appendChild(img); out.scrollTop = out.scrollHeight;
-    }
+        // === API HELPERS ===
+        async function getSecureKey() {
+            printTerm("AUTH: NEGOTIATING SECURE SESSION...", "term-msg");
+            const body = new URLSearchParams();
+            body.append("grant_type", "client_credentials");
+            body.append("client_id", CONFIG.imgId);
+            body.append("client_secret", CONFIG.imgSecret);
+            try {
+                const res = await fetch(`${CONFIG.cors}https://services.sentinel-hub.com/oauth/token`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body
+                });
+                if (!res.ok) throw new Error("Auth Failed");
+                return (await res.json()).access_token;
+            } catch (e) { printTerm("AUTH FAIL", "term-err"); return null; }
+        }
 
-    // === API HELPERS ===
-    async function getSecureKey() {
-        printTerm("AUTH: NEGOTIATING SECURE SESSION...", "term-msg");
-        const body = new URLSearchParams();
-        body.append("grant_type", "client_credentials");
-        body.append("client_id", CONFIG.imgId);
-        body.append("client_secret", CONFIG.imgSecret);
-        try {
-            const res = await fetch(`${CONFIG.cors}https://services.sentinel-hub.com/oauth/token`, {
-                method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:body
-            });
-            if(!res.ok) throw new Error("Auth Failed");
-            return (await res.json()).access_token;
-        } catch(e) { printTerm("AUTH FAIL", "term-err"); return null; }
-    }
+        async function fetchTargetImage(lat, lon) {
+            const key = await getSecureKey();
+            if (!key) return;
+            printTerm(`TARGETING: ${lat}, ${lon}`, "term-msg");
 
-    async function fetchTargetImage(lat, lon) {
-        const key = await getSecureKey();
-        if(!key) return;
-        printTerm(`TARGETING: ${lat}, ${lon}`, "term-msg");
-        
-        const deg = 10 / 111.0; // 10km
-        const bbox = [lon-deg, lat-deg, lon+deg, lat+deg];
-        
-        const payload = {
-            input: {
-                bounds: { bbox: bbox, properties: { crs: "http://www.opengis.net/def/crs/EPSG/0/4326" } },
-                data: [{ type: "sentinel-2-l2a", dataFilter: { timeRange: { from: "2024-01-01T00:00:00Z", to: new Date().toISOString() }, maxCloudCoverage: 20 } }]
-            },
-            output: { width: 512, height: 512, responses: [{ identifier: "default", format: { type: "image/png" } }] },
-            evalscript: `//VERSION=3
+            const deg = 10 / 111.0; // 10km
+            const bbox = [lon - deg, lat - deg, lon + deg, lat + deg];
+
+            const payload = {
+                input: {
+                    bounds: { bbox: bbox, properties: { crs: "http://www.opengis.net/def/crs/EPSG/0/4326" } },
+                    data: [{ type: "sentinel-2-l2a", dataFilter: { timeRange: { from: "2024-01-01T00:00:00Z", to: new Date().toISOString() }, maxCloudCoverage: 20 } }]
+                },
+                output: { width: 512, height: 512, responses: [{ identifier: "default", format: { type: "image/png" } }] },
+                evalscript: `//VERSION=3
             function setup() { return { input: ["B04","B03","B02"], output: { bands: 3 } }; }
             function evaluatePixel(s) { return [s.B04*2.5, s.B03*2.5, s.B02*2.5]; }`
-        };
+            };
 
-        try {
-            const res = await fetch(`${CONFIG.cors}https://services.sentinel-hub.com/api/v1/process`, {
-                method:'POST', headers:{'Authorization':`Bearer ${key}`,'Content-Type':'application/json'}, body:JSON.stringify(payload)
-            });
-            if(!res.ok) throw new Error(await res.text());
-            printImage(URL.createObjectURL(await res.blob()));
-        } catch(e) { printTerm("IMG FAIL: " + e.message, "term-err"); }
-    }
-
-    async function runScanSequence(city) {
-        printTerm(`GEOCODING: ${city}...`);
-        try {
-            const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${city}`);
-            const d = await r.json();
-            if(!d.length) throw new Error("City not found");
-            await fetchTargetImage(parseFloat(d[0].lat), parseFloat(d[0].lon));
-        } catch(e) { printTerm(e.message, "term-err"); }
-    }
-
-    // === ANIMATION ===
-    function latLonToVec3(lat, lon, r) {
-        const phi = (90-lat)*(Math.PI/180);
-        const theta = (lon+180)*(Math.PI/180);
-        return new THREE.Vector3(-r*Math.sin(phi)*Math.cos(theta), r*Math.cos(phi), r*Math.sin(phi)*Math.sin(theta));
-    }
-
-    function animate() {
-        requestAnimationFrame(animate);
-        const now = new Date();
-        const gmst = satellite.gstime(now);
-        earthGroup.rotation.y = gmst;
-
-        if(state.source === 'ORBIT') {
-            state.objects.filter(o => o.type === 'SAT').forEach(obj => {
-                const pv = satellite.propagate(obj.satrec, now);
-                if(pv.position) {
-                    // 3D
-                    const x = pv.position.x * 0.001; const y = pv.position.z * 0.001; const z = -pv.position.y * 0.001;
-                    obj.mesh.position.set(x, y, z);
-                    
-                    // 2D Marker
-                    const gd = satellite.eciToGeodetic(pv.position, gmst);
-                    const lat = satellite.degreesLat(gd.latitude);
-                    const lon = satellite.degreesLong(gd.longitude);
-                    obj.marker.setLatLng([lat, lon]);
-
-                    if(obj.id === state.selectedId) {
-                        document.getElementById('d-lat').innerText = lat.toFixed(4);
-                        document.getElementById('d-lon').innerText = lon.toFixed(4);
-                        document.getElementById('d-alt').innerText = gd.height.toFixed(1) + " KM";
-                        const v = Math.sqrt(pv.velocity.x**2+pv.velocity.y**2+pv.velocity.z**2);
-                        document.getElementById('d-vel').innerText = v.toFixed(3) + " KM/S";
-                    }
-                }
-            });
+            try {
+                const res = await fetch(`${CONFIG.cors}https://services.sentinel-hub.com/api/v1/process`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error(await res.text());
+                printImage(URL.createObjectURL(await res.blob()));
+            } catch (e) { printTerm("IMG FAIL: " + e.message, "term-err"); }
         }
-        controls.update();
-        renderer.render(scene, camera);
-        labelRenderer.render(scene, camera);
-    }
 
-    function onResize() {
-        camera.aspect = window.innerWidth/window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        labelRenderer.setSize(window.innerWidth, window.innerHeight);
-    }
+        async function runScanSequence(city) {
+            printTerm(`GEOCODING: ${city}...`);
+            try {
+                const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${city}`);
+                const d = await r.json();
+                if (!d.length) throw new Error("City not found");
+                await fetchTargetImage(parseFloat(d[0].lat), parseFloat(d[0].lon));
+            } catch (e) { printTerm(e.message, "term-err"); }
+        }
 
-    init();
-</script>
+        // === ANIMATION ===
+        function latLonToVec3(lat, lon, r) {
+            const phi = (90 - lat) * (Math.PI / 180);
+            const theta = (lon + 180) * (Math.PI / 180);
+            return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const now = new Date();
+            const gmst = satellite.gstime(now);
+            earthGroup.rotation.y = gmst;
+
+            if (state.source === 'ORBIT') {
+                state.objects.filter(o => o.type === 'SAT').forEach(obj => {
+                    const pv = satellite.propagate(obj.satrec, now);
+                    if (pv.position) {
+                        // 3D
+                        const x = pv.position.x * 0.001; const y = pv.position.z * 0.001; const z = -pv.position.y * 0.001;
+                        obj.mesh.position.set(x, y, z);
+
+                        // 2D Marker
+                        const gd = satellite.eciToGeodetic(pv.position, gmst);
+                        const lat = satellite.degreesLat(gd.latitude);
+                        const lon = satellite.degreesLong(gd.longitude);
+                        obj.marker.setLatLng([lat, lon]);
+
+                        if (obj.id === state.selectedId) {
+                            document.getElementById('d-lat').innerText = lat.toFixed(4);
+                            document.getElementById('d-lon').innerText = lon.toFixed(4);
+                            document.getElementById('d-alt').innerText = gd.height.toFixed(1) + " KM";
+                            const v = Math.sqrt(pv.velocity.x ** 2 + pv.velocity.y ** 2 + pv.velocity.z ** 2);
+                            document.getElementById('d-vel').innerText = v.toFixed(3) + " KM/S";
+                        }
+                    }
+                });
+            }
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+
+        function onResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        init();
+    </script>
 </body>
+
 </html>
